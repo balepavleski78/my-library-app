@@ -1,6 +1,6 @@
 # My Library 📚
 
-A mobile app for keeping track of your personal book collection. Built with **Expo (React Native)** and **Appwrite** as part of the *Multiplatform Programming* course at [University name].
+A mobile app for keeping track of your personal book collection. Built with **Expo (React Native)** and **Appwrite** as part of the *Multiplatform Programming* course.
 
 About the app
 
