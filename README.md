@@ -1,100 +1,62 @@
-# My Library
+# My Library 📚
 
-My Library is an Expo mobile app for tracking books, reading status, ownership,
-and reviews. It uses Expo Router for navigation and Appwrite TablesDB for
-authentication and data storage.
+A mobile app for keeping track of your personal book collection. Built with **Expo (React Native)** and **Appwrite** as part of the *Multiplatform Programming* course at [University name].
 
-## Requirements
+**Author:** [Your name] · **Index:** [your student index]
 
-- Node.js and npm
-- Expo Go on a device, or an Android/iOS simulator
-- An Appwrite project with Email/Password authentication enabled
+## About the app
 
-## Install and configure
+My Library helps readers organize their books in one place. You can record which books you own, which you are reading, which you have finished and which you plan to read. For the books you have read, you can leave a star rating and a short review.
 
-1. Install the project dependencies:
+Each user has their own account and only sees their own library.
 
-   ```sh
-   npm install
-   ```
+## Features
 
-2. Copy `.env.example` to `.env` in the project root and fill in the values:
+- **Authentication:** register, log in and log out, with the session kept between app launches.
+- **Books (full CRUD):** add, view, edit and delete books with title, author, genre, language, number of pages, reading status and an "owned" flag.
+- **Reading status:** every book is *Want to read*, *Reading* or *Read*, and can be changed at any time.
+- **Authors, genres and languages (full CRUD):** manage your own lists from the Manage tab. An item that is used by a book cannot be deleted.
+- **Filtering:** filter the library by All, Reading, Read, Want to read or Owned.
+- **Reviews:** rate read books from 1 to 5 stars and write a short review (up to 500 characters).
+- **Validation:** all forms are validated with Yup, with error messages shown under each field.
+- **Feedback:** loading, empty and error states, confirmation alerts before deleting, and pull-to-refresh on lists.
 
-   ```env
-   EXPO_PUBLIC_ENDPOINT=https://<your-region>.cloud.appwrite.io/v1
-   EXPO_PUBLIC_PROJECT_ID=<your-project-id>
-   EXPO_PUBLIC_DB_ID=<your-database-id>
-   EXPO_PUBLIC_AUTHORS_TABLE_ID=authors
-   EXPO_PUBLIC_GENRES_TABLE_ID=genres
-   EXPO_PUBLIC_LANGUAGES_TABLE_ID=languages
-   EXPO_PUBLIC_BOOKS_TABLE_ID=books
-   ```
+## Screens
 
-   Use the endpoint, project ID, database ID, and table IDs shown in your
-   Appwrite Console. The Android package and iOS bundle identifier are both
-   `com.blagoja.myapp`; register the matching platform in Appwrite if required
-   by your project configuration.
+| Screen           | Description                              |
+| ---------------- | ---------------------------------------- |
+| Login / Register | Create an account or sign in             |
+| Library          | List of books with status filters        |
+| Manage           | Authors, genres and languages            |
+| Add / Edit book  | Form for book details                    |
+| Book details     | Full info, change status, review, delete |
+| Profile          | Account info and logout                  |
 
-3. In the Appwrite Console, create a database and four tables. Add the
-   following columns (the table IDs can be different if you update `.env`):
+## Tech stack
 
-   | Table | Column | Type | Required |
-   | --- | --- | --- | --- |
-   | authors | name | String | Yes |
-   | authors | userId | String | Yes |
-   | genres | name | String | Yes |
-   | genres | userId | String | Yes |
-   | languages | name | String | Yes |
-   | languages | userId | String | Yes |
-   | books | title | String | Yes |
-   | books | authorId | String | Yes |
-   | books | genreId | String | Yes |
-   | books | languageId | String | Yes |
-   | books | status | String | Yes |
-   | books | owned | Boolean | Yes |
-   | books | pages | Integer | No |
-   | books | rating | Integer | No |
-   | books | review | String (maximum 500 characters) | No |
-   | books | userId | String | Yes |
+- [Expo](https://expo.dev/) and React Native (JavaScript)
+- Expo Router for file-based navigation
+- [Appwrite](https://appwrite.io/) (Auth and TablesDB) via `react-native-appwrite`
+- Formik and Yup for forms and validation
+- React Context API for authentication state
 
-   Use `want_to_read`, `reading`, or `read` for `status`; `pages` must be a
-   positive integer when provided, and `rating` must be from 1 to 5.
-   Keep the book references as string IDs; the app joins names on the device.
-   Enable row-level security on each table. Add indexes for `userId` on every
-   table, and compound indexes for `userId` with each of `authorId`, `genreId`,
-   and `languageId` on `books` to support the reference-in-use checks.
+## Data model
 
-   In each table's **Settings → Permissions**, grant the **Users** role
-   **Create** permission so signed-in users can add rows. Keep row-level
-   security enabled and do not grant table-level Read, Update, or Delete to
-   Users: those permissions apply across the table. The app assigns each new
-   row read, update, and delete permissions for its owner.
+Appwrite database with four tables. Every row stores the `userId` of its owner and is only readable and editable by that user.
 
-4. Start Expo:
+| Table         | Columns                                                                            |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `authors`   | name, userId                                                                       |
+| `genres`    | name, userId                                                                       |
+| `languages` | name, userId                                                                       |
+| `books`     | title, authorId, genreId, languageId, status, owned, pages, rating, review, userId |
 
-   ```sh
-   npx expo start
-   ```
+## Project structure
 
-   Scan the QR code with Expo Go, or select a simulator from the Expo
-   development server.
-
-## Try the app
-
-1. Register an account or sign in.
-2. In **Manage**, add at least one author, genre, and language.
-3. Add a book, then try the status and ownership filters in **Library**.
-4. Set a book to **Read** to add a rating and review.
-
-## Useful commands
-
-```sh
-npx expo lint
-npx tsc --noEmit
-npx expo export --platform android
 ```
-
-The app reads all Appwrite configuration from the `EXPO_PUBLIC_` variables in
-`.env`. These values are included in the client bundle, so never put Appwrite
-API keys or other server secrets in this file. Keep `.env` local and use
-`.env.example` as the shareable template.
+app/          screens and navigation (Expo Router)
+components/   reusable UI components (BookCard, StarRating, ListManager, ...)
+context/      AuthContext
+lib/          Appwrite client (appwrite.js) and CRUD functions (api.js)
+constants/    theme (colors, spacing, labels)
+```
