@@ -1,0 +1,377 @@
+import { Formik } from "formik";
+import { useCallback, useEffect, useState } from "react";
+import { router } from "expo-router";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableWithoutFeedback,
+  View,
+} from "react-native";
+import * as Yup from "yup";
+import { BOOK_STATUSES } from "../constants/bookStatuses";
+import { theme } from "../constants/theme";
+import AppButton from "./AppButton";
+import ErrorState from "./ErrorState";
+import FormInput from "./FormInput";
+import FormSelect from "./FormSelect";
+import LoadingView from "./LoadingView";
+import { useAuth } from "../context/AuthContext";
+import {
+  createBook,
+  getBookById,
+  listReferenceItems,
+  updateBook,
+} from "../lib/api";
+
+const emptyBook = {
+  title: "",
+  authorId: "",
+  genreId: "",
+  languageId: "",
+  status: "want_to_read",
+  owned: false,
+  pages: "",
+};
+
+const bookSchema = Yup.object({
+  title: Yup.string().trim().required("Title is required."),
+  authorId: Yup.string().required("Choose an author."),
+  genreId: Yup.string().required("Choose a genre."),
+  languageId: Yup.string().required("Choose a language."),
+  status: Yup.string()
+    .oneOf(BOOK_STATUSES.map((status) => status.value))
+    .required("Choose a status."),
+  owned: Yup.boolean().required(),
+  pages: Yup.number()
+    .transform((value, originalValue) =>
+      originalValue === "" ? null : value,
+    )
+    .nullable()
+    .notRequired()
+    .typeError("Pages must be a number.")
+    .integer("Pages must be a whole number.")
+    .positive("Pages must be greater than zero."),
+});
+
+function getErrorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function makeOptions(rows) {
+  return rows.map((row) => ({ value: row.$id, label: row.name }));
+}
+
+export default function BookForm({ bookId }) {
+  const { user } = useAuth();
+  const [authors, setAuthors] = useState([]);
+  const [genres, setGenres] = useState([]);
+  const [languages, setLanguages] = useState([]);
+  const [initialValues, setInitialValues] = useState(emptyBook);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const loadFormData = useCallback(async () => {
+    const [authorRows, genreRows, languageRows, book] = await Promise.all([
+      listReferenceItems("authors", user?.$id),
+      listReferenceItems("genres", user?.$id),
+      listReferenceItems("languages", user?.$id),
+      bookId ? getBookById(bookId, user?.$id) : Promise.resolve(null),
+    ]);
+
+    return { authorRows, genreRows, languageRows, book };
+  }, [bookId, user?.$id]);
+
+  const applyFormData = useCallback(
+    ({ authorRows, genreRows, languageRows, book }) => {
+      setAuthors(makeOptions(authorRows));
+      setGenres(makeOptions(genreRows));
+      setLanguages(makeOptions(languageRows));
+
+      if (book) {
+        setInitialValues({
+          title: book.title,
+          authorId: book.authorId,
+          genreId: book.genreId,
+          languageId: book.languageId,
+          status: book.status,
+          owned: Boolean(book.owned),
+          pages: book.pages == null ? "" : String(book.pages),
+        });
+      } else {
+        setInitialValues(emptyBook);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    loadFormData()
+      .then((data) => {
+        if (isMounted) {
+          applyFormData(data);
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setLoadError(getErrorMessage(error));
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [applyFormData, loadFormData]);
+
+  async function retryLoading() {
+    setIsLoading(true);
+    setLoadError("");
+
+    try {
+      applyFormData(await loadFormData());
+    } catch (error) {
+      setLoadError(getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  if (isLoading) {
+    return <LoadingView message="Loading book details..." />;
+  }
+
+  if (loadError) {
+    return <ErrorState message={loadError} onRetry={retryLoading} />;
+  }
+
+  const hasReferences = authors.length > 0 && genres.length > 0 && languages.length > 0;
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>{bookId ? "Edit book" : "Add a book"}</Text>
+
+          {!hasReferences ? (
+            <View style={styles.referenceNotice}>
+              <Text style={styles.stateText}>
+                Add at least one author, genre, and language before saving a book.
+              </Text>
+              <AppButton
+                title="Manage reference lists"
+                onPress={() => router.push("/(tabs)/manage")}
+              />
+            </View>
+          ) : null}
+
+          <Formik
+            enableReinitialize
+            initialValues={initialValues}
+            validationSchema={bookSchema}
+            validateOnMount
+            onSubmit={async (values, { setStatus }) => {
+              setStatus("");
+              const book = {
+                ...values,
+                pages: values.pages === "" ? null : Number(values.pages),
+              };
+
+              try {
+                if (bookId) {
+                  await updateBook(bookId, book, user?.$id);
+                  router.replace(`/book/${bookId}`);
+                } else {
+                  const newBook = await createBook(book, user?.$id);
+                  router.replace(`/book/${newBook.$id}`);
+                }
+              } catch (error) {
+                setStatus(getErrorMessage(error));
+              }
+            }}
+          >
+            {({
+              values,
+              errors,
+              touched,
+              status,
+              handleChange,
+              handleBlur,
+              handleSubmit,
+              setFieldValue,
+              setFieldTouched,
+              isSubmitting,
+              isValid,
+            }) => (
+              <>
+                <FormInput
+                  label="Title"
+                  value={values.title}
+                  onChangeText={handleChange("title")}
+                  onBlur={handleBlur("title")}
+                  error={errors.title}
+                  touched={touched.title}
+                  autoCapitalize="sentences"
+                  placeholder="Book title"
+                />
+                <FormSelect
+                  label="Author"
+                  value={values.authorId}
+                  options={authors}
+                  placeholder="Choose an author"
+                  onChange={(value) => setFieldValue("authorId", value)}
+                  onBlur={() => setFieldTouched("authorId", true)}
+                  error={errors.authorId}
+                  touched={touched.authorId}
+                />
+                <FormSelect
+                  label="Genre"
+                  value={values.genreId}
+                  options={genres}
+                  placeholder="Choose a genre"
+                  onChange={(value) => setFieldValue("genreId", value)}
+                  onBlur={() => setFieldTouched("genreId", true)}
+                  error={errors.genreId}
+                  touched={touched.genreId}
+                />
+                <FormSelect
+                  label="Language"
+                  value={values.languageId}
+                  options={languages}
+                  placeholder="Choose a language"
+                  onChange={(value) => setFieldValue("languageId", value)}
+                  onBlur={() => setFieldTouched("languageId", true)}
+                  error={errors.languageId}
+                  touched={touched.languageId}
+                />
+                <FormSelect
+                  label="Status"
+                  value={values.status}
+                  options={BOOK_STATUSES}
+                  placeholder="Choose a status"
+                  onChange={(value) => setFieldValue("status", value)}
+                  onBlur={() => setFieldTouched("status", true)}
+                  error={errors.status}
+                  touched={touched.status}
+                />
+                <View style={styles.ownedRow}>
+                  <Text style={styles.ownedLabel}>I own this book</Text>
+                  <Switch
+                    accessibilityLabel="I own this book"
+                    onValueChange={(value) => setFieldValue("owned", value)}
+                    thumbColor={values.owned ? theme.colors.primary : theme.colors.background}
+                    trackColor={{ false: theme.colors.neutral, true: theme.colors.switchTrackActive }}
+                    value={values.owned}
+                  />
+                </View>
+                <FormInput
+                  label="Pages (optional)"
+                  value={values.pages}
+                  onChangeText={handleChange("pages")}
+                  onBlur={handleBlur("pages")}
+                  error={errors.pages}
+                  touched={touched.pages}
+                  keyboardType="number-pad"
+                  placeholder="Number of pages"
+                />
+
+                {status ? <Text style={styles.error}>{status}</Text> : null}
+
+                <AppButton
+                  title={bookId ? "Save changes" : "Add book"}
+                  onPress={handleSubmit}
+                  loading={isSubmitting}
+                  disabled={!isValid || !hasReferences}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.back()}
+                  style={styles.cancelButton}
+                >
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </Pressable>
+              </>
+            )}
+          </Formik>
+        </ScrollView>
+      </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: theme.colors.background,
+    flex: 1,
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 36,
+  },
+  stateText: {
+    color: theme.colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 16,
+    textAlign: "center",
+  },
+  error: {
+    color: theme.colors.danger,
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: 16,
+    textAlign: "center",
+  },
+  title: {
+    color: theme.colors.text,
+    fontSize: 26,
+    fontWeight: "700",
+    marginBottom: 20,
+  },
+  referenceNotice: {
+    backgroundColor: theme.colors.primarySurface,
+    borderRadius: 8,
+    marginBottom: 20,
+    padding: 14,
+  },
+  ownedRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 14,
+    minHeight: 48,
+  },
+  ownedLabel: {
+    color: theme.colors.text,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  cancelButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 46,
+    marginTop: 8,
+  },
+  cancelText: {
+    color: theme.colors.textSecondary,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+});
