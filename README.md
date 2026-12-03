@@ -2,9 +2,7 @@
 
 A mobile app for keeping track of your personal book collection. Built with **Expo (React Native)** and **Appwrite** as part of the *Multiplatform Programming* course at [University name].
 
-**Author:** [Your name] · **Index:** [your student index]
-
-## About the app
+About the app
 
 My Library helps readers organize their books in one place. You can record which books you own, which you are reading, which you have finished and which you plan to read. For the books you have read, you can leave a star rating and a short review.
 
