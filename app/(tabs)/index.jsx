@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import {
   FlatList,
@@ -15,21 +15,28 @@ import EmptyState from "../../components/EmptyState";
 import ErrorState from "../../components/ErrorState";
 import LoadingView from "../../components/LoadingView";
 import ReadingStats from "../../components/ReadingStats";
-import StatusChips from "../../components/StatusChips";
+import SearchBar from "../../components/SearchBar";
+import SortSheet, { SORT_OPTIONS } from "../../components/SortSheet";
+import StatusChips, { LIBRARY_FILTERS } from "../../components/StatusChips";
 import { theme } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 import { listBooks, listReferenceItems } from "../../lib/api";
+import { getVisibleBooks } from "../../lib/libraryUtils";
 
-function joinBookNames(books, authors, genres) {
+function joinBookNames(books, authors, genres, languages) {
   const authorNames = new Map(
     authors.map((author) => [author.$id, author.name]),
   );
   const genreNames = new Map(genres.map((genre) => [genre.$id, genre.name]));
+  const languageNames = new Map(
+    languages.map((language) => [language.$id, language.name]),
+  );
 
   return books.map((book) => ({
     ...book,
     authorName: authorNames.get(book.authorId) || "Unknown author",
     genreName: genreNames.get(book.genreId) || "Unknown genre",
+    languageName: languageNames.get(book.languageId) || "Unknown language",
   }));
 }
 
@@ -44,15 +51,19 @@ export default function LibraryScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const [searchText, setSearchText] = useState("");
+  const [sortValue, setSortValue] = useState("newest");
+  const [sortSheetVisible, setSortSheetVisible] = useState(false);
 
   const loadLibrary = useCallback(async () => {
-    const [bookRows, authors, genres] = await Promise.all([
+    const [bookRows, authors, genres, languages] = await Promise.all([
       listBooks(user?.$id),
       listReferenceItems("authors", user?.$id),
       listReferenceItems("genres", user?.$id),
+      listReferenceItems("languages", user?.$id),
     ]);
 
-    return joinBookNames(bookRows, authors, genres);
+    return joinBookNames(bookRows, authors, genres, languages);
   }, [user?.$id]);
 
   useFocusEffect(
@@ -98,17 +109,40 @@ export default function LibraryScreen() {
     }
   }
 
-  const visibleBooks = books.filter((book) => {
-    if (selectedFilter === "all") {
-      return true;
-    }
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const visibleBooks = useMemo(() => {
+    return getVisibleBooks(books, {
+      searchText,
+      selectedFilter,
+      sortValue,
+    });
+  }, [books, searchText, selectedFilter, sortValue]);
 
-    if (selectedFilter === "owned") {
-      return book.owned;
-    }
+  const selectedSort = SORT_OPTIONS.find(
+    (option) => option.value === sortValue,
+  );
+  const isAscending = [
+    "oldest",
+    "title_asc",
+    "author_asc",
+    "pages_asc",
+    "rating_asc",
+  ].includes(sortValue);
+  const hasActiveControls =
+    Boolean(normalizedSearch) ||
+    selectedFilter !== "all" ||
+    sortValue !== "newest";
 
-    return book.status === selectedFilter;
-  });
+  function resetControls() {
+    setSearchText("");
+    setSelectedFilter("all");
+    setSortValue("newest");
+  }
+
+  function selectSort(value) {
+    setSortValue(value);
+    setSortSheetVisible(false);
+  }
 
   if (isLoading) {
     return (
@@ -184,6 +218,9 @@ export default function LibraryScreen() {
               Your next favorite is waiting.
             </Text>
 
+            <View style={styles.searchBar}>
+              <SearchBar value={searchText} onChangeText={setSearchText} />
+            </View>
             <ReadingStats books={books} />
 
             <View style={styles.collectionHeading}>
@@ -194,11 +231,47 @@ export default function LibraryScreen() {
                   {visibleBooks.length === 1 ? "book" : "books"}
                 </Text>
               </View>
+              <Pressable
+                accessibilityHint="Opens sort options"
+                accessibilityLabel={`Sort books by ${selectedSort?.label || "Newest added"} in ${isAscending ? "ascending" : "descending"} order`}
+                accessibilityRole="button"
+                onPress={() => setSortSheetVisible(true)}
+                style={({ pressed }) => [
+                  styles.sortButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons
+                  color={theme.colors.primary}
+                  name="swap-vertical"
+                  size={17}
+                />
+                <Ionicons
+                  color={theme.colors.primary}
+                  name={isAscending ? "arrow-up" : "arrow-down"}
+                  size={16}
+                />
+              </Pressable>
             </View>
             <StatusChips
+              options={LIBRARY_FILTERS}
               selectedValue={selectedFilter}
               onSelect={setSelectedFilter}
             />
+            {hasActiveControls ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={resetControls}
+                style={styles.resetButton}
+              >
+                <Ionicons
+                  color={theme.colors.terracotta}
+                  name="refresh-outline"
+                  size={15}
+                />
+                <Text style={styles.resetText}>Reset search & filters</Text>
+              </Pressable>
+            ) : null}
             {loadError ? (
               <Text accessibilityRole="alert" style={styles.refreshError}>
                 Could not refresh: {loadError}
@@ -207,19 +280,44 @@ export default function LibraryScreen() {
           </View>
         }
         ListEmptyComponent={
-          <EmptyState
-            title={
-              books.length === 0
-                ? "A shelf waiting for a story"
-                : "Nothing on this shelf yet"
-            }
-            message={
-              books.length === 0
-                ? "Add your first book and start making this collection yours."
-                : "Try another filter to find a book in your collection."
-            }
-          />
+          <View>
+            <EmptyState
+              icon={books.length === 0 ? "book-outline" : "search-outline"}
+              title={
+                books.length === 0
+                  ? "A shelf waiting for a story"
+                  : "No matching books"
+              }
+              message={
+                books.length === 0
+                  ? "Add your first book and start making this collection yours."
+                  : normalizedSearch
+                    ? `We couldn't find a book matching “${searchText.trim()}”. Try another search or reset your filters.`
+                    : "Try a different filter to find something in your collection."
+              }
+            />
+            {books.length > 0 && hasActiveControls ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={resetControls}
+                style={({ pressed }) => [
+                  styles.emptyResetButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.emptyResetText}>
+                  Clear search & filters
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         }
+      />
+      <SortSheet
+        visible={sortSheetVisible}
+        selectedValue={sortValue}
+        onSelect={selectSort}
+        onClose={() => setSortSheetVisible(false)}
       />
     </SafeAreaView>
   );
@@ -289,11 +387,15 @@ const styles = StyleSheet.create({
     marginBottom: 23,
     marginTop: 4,
   },
+  searchBar: {
+    marginBottom: theme.spacing.medium,
+  },
   collectionHeading: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 13,
+    marginTop: theme.spacing.large,
   },
   sectionTitle: {
     color: theme.colors.text,
@@ -304,6 +406,47 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     fontSize: theme.typography.caption,
     marginTop: 3,
+  },
+  sortButton: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.round,
+    borderWidth: theme.borders.width,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 44,
+    paddingHorizontal: 8,
+    width: 54,
+  },
+  resetButton: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    marginBottom: theme.spacing.small,
+    marginTop: -theme.spacing.small,
+    minHeight: 38,
+    paddingHorizontal: 2,
+  },
+  resetText: {
+    color: theme.colors.terracotta,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
+    marginLeft: 5,
+  },
+  emptyResetButton: {
+    alignItems: "center",
+    alignSelf: "center",
+    backgroundColor: theme.colors.primarySurface,
+    borderRadius: theme.radius.round,
+    justifyContent: "center",
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.large,
+  },
+  emptyResetText: {
+    color: theme.colors.primaryDark,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
   },
   bookRow: {
     justifyContent: "space-between",

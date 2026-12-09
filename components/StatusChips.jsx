@@ -3,10 +3,11 @@ import { theme } from "../constants/theme";
 
 export const LIBRARY_FILTERS = [
   { value: "all", label: "All" },
-  { value: "reading", label: "Reading" },
+  { value: "reading", label: "Currently reading" },
   { value: "read", label: "Read" },
   { value: "want_to_read", label: "Want to read" },
   { value: "owned", label: "Owned" },
+  { value: "not_owned", label: "Not owned" },
 ];
 
 export default function StatusChips({
