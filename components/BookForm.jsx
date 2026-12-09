@@ -13,6 +13,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import * as Yup from "yup";
 import { BOOK_STATUSES } from "../constants/bookStatuses";
 import { theme } from "../constants/theme";
@@ -149,26 +150,42 @@ export default function BookForm({ bookId }) {
   }
 
   if (isLoading) {
-    return <LoadingView message="Loading book details..." />;
+    return (
+      <SafeAreaView edges={["bottom"]} style={styles.container}>
+        <LoadingView message="Loading book details..." />
+      </SafeAreaView>
+    );
   }
 
   if (loadError) {
-    return <ErrorState message={loadError} onRetry={retryLoading} />;
+    return (
+      <SafeAreaView edges={["bottom"]} style={styles.container}>
+        <ErrorState message={loadError} onRetry={retryLoading} />
+      </SafeAreaView>
+    );
   }
 
   const hasReferences = authors.length > 0 && genres.length > 0 && languages.length > 0;
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.title}>{bookId ? "Edit book" : "Add a book"}</Text>
+    <SafeAreaView edges={["bottom"]} style={styles.container}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboard}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+          <Text style={styles.eyebrow}>YOUR READING ROOM</Text>
+          <Text style={styles.title}>
+            {bookId ? "Refine your\ncollection" : "Add a new\nstory"}
+          </Text>
+          <Text style={styles.subtitle}>
+            Keep the details that make this book yours.
+          </Text>
 
           {!hasReferences ? (
             <View style={styles.referenceNotice}>
@@ -221,6 +238,7 @@ export default function BookForm({ bookId }) {
               isValid,
             }) => (
               <>
+                <Text style={styles.groupTitle}>The book</Text>
                 <FormInput
                   label="Title"
                   value={values.title}
@@ -228,9 +246,12 @@ export default function BookForm({ bookId }) {
                   onBlur={handleBlur("title")}
                   error={errors.title}
                   touched={touched.title}
+                  icon="book-outline"
                   autoCapitalize="sentences"
                   placeholder="Book title"
                 />
+                <Text style={styles.groupTitle}>About this edition</Text>
+                <View style={styles.referenceGroup}>
                 <FormSelect
                   label="Author"
                   value={values.authorId}
@@ -261,8 +282,11 @@ export default function BookForm({ bookId }) {
                   error={errors.languageId}
                   touched={touched.languageId}
                 />
+                </View>
+                <Text style={styles.groupTitle}>Your reading plan</Text>
+                <View style={styles.planGroup}>
                 <FormSelect
-                  label="Status"
+                  label="Reading status"
                   value={values.status}
                   options={BOOK_STATUSES}
                   placeholder="Choose a status"
@@ -272,7 +296,10 @@ export default function BookForm({ bookId }) {
                   touched={touched.status}
                 />
                 <View style={styles.ownedRow}>
-                  <Text style={styles.ownedLabel}>I own this book</Text>
+                  <View style={styles.ownedCopy}>
+                    <Text style={styles.ownedLabel}>In my collection</Text>
+                    <Text style={styles.ownedHelp}>I own a copy of this book</Text>
+                  </View>
                   <Switch
                     accessibilityLabel="I own this book"
                     onValueChange={(value) => setFieldValue("owned", value)}
@@ -288,9 +315,11 @@ export default function BookForm({ bookId }) {
                   onBlur={handleBlur("pages")}
                   error={errors.pages}
                   touched={touched.pages}
+                  icon="reader-outline"
                   keyboardType="number-pad"
                   placeholder="Number of pages"
                 />
+                </View>
 
                 {status ? <Text style={styles.error}>{status}</Text> : null}
 
@@ -310,9 +339,10 @@ export default function BookForm({ bookId }) {
               </>
             )}
           </Formik>
-        </ScrollView>
-      </TouchableWithoutFeedback>
-    </KeyboardAvoidingView>
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -321,57 +351,106 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
     flex: 1,
   },
+  keyboard: {
+    flex: 1,
+  },
   content: {
-    padding: 20,
-    paddingBottom: 36,
+    padding: theme.spacing.medium,
+    paddingBottom: theme.spacing.xlarge,
+  },
+  eyebrow: {
+    color: theme.colors.primary,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.6,
+    marginBottom: 10,
   },
   stateText: {
     color: theme.colors.textSecondary,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     lineHeight: 22,
-    marginBottom: 16,
+    marginBottom: theme.spacing.medium,
     textAlign: "center",
   },
   error: {
     color: theme.colors.danger,
-    fontSize: 14,
+    fontSize: theme.typography.caption,
     lineHeight: 21,
-    marginBottom: 16,
+    marginBottom: theme.spacing.medium,
     textAlign: "center",
   },
   title: {
     color: theme.colors.text,
-    fontSize: 26,
-    fontWeight: "700",
-    marginBottom: 20,
+    fontFamily: theme.typography.serif,
+    fontSize: 34,
+    lineHeight: 40,
+  },
+  subtitle: {
+    color: theme.colors.textSecondary,
+    fontSize: theme.typography.body,
+    lineHeight: theme.typography.lineHeight,
+    marginBottom: theme.spacing.large,
+    marginTop: 8,
+  },
+  groupTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.typography.serif,
+    fontSize: theme.typography.subheading,
+    marginBottom: theme.spacing.medium,
+    marginTop: theme.spacing.small,
+  },
+  referenceGroup: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.medium,
+    borderWidth: theme.borders.width,
+    marginBottom: theme.spacing.medium,
+    padding: theme.spacing.medium,
+  },
+  planGroup: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.medium,
+    borderWidth: theme.borders.width,
+    marginBottom: theme.spacing.medium,
+    padding: theme.spacing.medium,
   },
   referenceNotice: {
     backgroundColor: theme.colors.primarySurface,
-    borderRadius: 8,
-    marginBottom: 20,
-    padding: 14,
+    borderRadius: theme.radius.medium,
+    marginBottom: theme.spacing.large,
+    padding: theme.spacing.medium,
   },
   ownedRow: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 14,
-    minHeight: 48,
+    marginBottom: theme.spacing.medium,
+    minHeight: 54,
+  },
+  ownedCopy: {
+    flex: 1,
+    marginRight: theme.spacing.medium,
   },
   ownedLabel: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "600",
+  },
+  ownedHelp: {
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.caption,
+    marginTop: 3,
   },
   cancelButton: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 46,
-    marginTop: 8,
+    minHeight: 48,
+    marginTop: theme.spacing.small,
   },
   cancelText: {
     color: theme.colors.textSecondary,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
 });

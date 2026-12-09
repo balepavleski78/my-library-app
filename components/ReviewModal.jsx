@@ -54,9 +54,11 @@ export default function ReviewModal({
               <ScrollView
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
               >
+                <Text style={styles.eyebrow}>A NOTE TO YOURSELF</Text>
                 <Text style={styles.title}>
-                  {initialRating ? "Edit your review" : "Rate this book"}
+                  {initialRating ? "Revisit your thoughts" : "How was the journey?"}
                 </Text>
 
                 <Formik
@@ -96,9 +98,10 @@ export default function ReviewModal({
                     isSubmitting,
                   }) => (
                     <>
-                      <Text style={styles.fieldLabel}>Rating</Text>
+                      <Text style={styles.fieldLabel}>Your rating</Text>
                       <StarRating
                         rating={Number(values.rating) || 0}
+                        size={30}
                         onChange={(rating) => {
                           setFieldValue("rating", rating);
                           setFieldTouched("rating", true);
@@ -115,6 +118,7 @@ export default function ReviewModal({
                         onBlur={handleBlur("review")}
                         error={errors.review}
                         touched={touched.review}
+                        icon="chatbox-ellipses-outline"
                         inputStyle={styles.reviewInput}
                         multiline
                         numberOfLines={5}
@@ -134,6 +138,7 @@ export default function ReviewModal({
                         onPress={handleSubmit}
                         loading={isSubmitting}
                         disabled={isSubmitting}
+                        icon="checkmark"
                       />
                       <Pressable
                         accessibilityRole="button"
@@ -170,19 +175,27 @@ const styles = StyleSheet.create({
     maxHeight: "90%",
   },
   content: {
-    padding: 20,
+    padding: theme.spacing.large,
+  },
+  eyebrow: {
+    color: theme.colors.primary,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    marginBottom: theme.spacing.small,
   },
   title: {
     color: theme.colors.text,
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 20,
+    fontFamily: theme.typography.serif,
+    fontSize: theme.typography.heading,
+    lineHeight: 29,
+    marginBottom: theme.spacing.large,
   },
   fieldLabel: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "600",
-    marginBottom: 6,
+    marginBottom: theme.spacing.small,
   },
   reviewInput: {
     minHeight: 110,
@@ -190,26 +203,26 @@ const styles = StyleSheet.create({
   },
   counter: {
     color: theme.colors.textSecondary,
-    fontSize: 12,
-    marginBottom: 14,
+    fontSize: theme.typography.caption,
+    marginBottom: theme.spacing.medium,
     marginTop: -10,
     textAlign: "right",
   },
   error: {
     color: theme.colors.danger,
-    fontSize: 13,
-    marginBottom: 12,
-    marginTop: 6,
+    fontSize: theme.typography.caption,
+    marginBottom: theme.spacing.medium,
+    marginTop: theme.spacing.small,
   },
   cancelButton: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    marginTop: 8,
+    minHeight: 48,
+    marginTop: theme.spacing.small,
   },
   cancelText: {
     color: theme.colors.textSecondary,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
 });

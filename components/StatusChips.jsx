@@ -31,10 +31,11 @@ export default function StatusChips({
             disabled={disabled}
             key={option.value}
             onPress={() => onSelect(option.value)}
-            style={[
+            style={({ pressed }) => [
               styles.chip,
               selected && styles.selectedChip,
               disabled && styles.disabledChip,
+              pressed && !disabled && styles.pressed,
             ]}
           >
             <Text
@@ -54,33 +55,34 @@ export default function StatusChips({
 
 const styles = StyleSheet.create({
   container: {
-    paddingBottom: 14,
-    paddingRight: 20,
+    paddingBottom: theme.spacing.medium,
+    paddingRight: theme.spacing.medium,
   },
   chip: {
     alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.borderStrong,
-    borderRadius: 18,
-    borderWidth: 1,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: theme.radius.round,
     justifyContent: "center",
-    marginRight: 8,
-    minHeight: 38,
-    paddingHorizontal: 14,
+    marginRight: theme.spacing.small,
+    minHeight: 40,
+    paddingHorizontal: theme.spacing.medium,
   },
   selectedChip: {
     backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
   },
   disabledChip: {
     opacity: 0.6,
   },
   label: {
     color: theme.colors.textSecondary,
-    fontSize: 14,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   selectedLabel: {
     color: theme.colors.surface,
+  },
+  pressed: {
+    opacity: 0.8,
+    transform: [{ scale: 0.97 }],
   },
 });

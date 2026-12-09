@@ -7,7 +7,11 @@ export default function BookLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: theme.colors.background },
         headerTintColor: theme.colors.primary,
-        headerTitleStyle: { color: theme.colors.text },
+        headerTitleStyle: {
+          color: theme.colors.text,
+          fontFamily: theme.typography.serif,
+          fontSize: theme.typography.subheading,
+        },
       }}
     >
       <Stack.Screen name="new" options={{ title: "Add book" }} />

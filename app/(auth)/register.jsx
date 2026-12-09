@@ -11,7 +11,9 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import * as Yup from "yup";
+import AuthIntro from "../../components/AuthIntro";
 import AppButton from "../../components/AppButton";
 import FormInput from "../../components/FormInput";
 import { theme } from "../../constants/theme";
@@ -34,18 +36,22 @@ export default function RegisterScreen() {
   const [submitError, setSubmitError] = useState("");
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboard}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
           <View>
-            <Text style={styles.title}>Create your account</Text>
-            <Text style={styles.subtitle}>Start building your library.</Text>
+            <AuthIntro
+              title="Make room for\nyour next story."
+              subtitle="Create a quiet little home for every book in your life."
+            />
 
             <Formik
               initialValues={{ name: "", email: "", password: "" }}
@@ -80,6 +86,7 @@ export default function RegisterScreen() {
                     onBlur={handleBlur("name")}
                     error={errors.name}
                     touched={touched.name}
+                    icon="person-outline"
                     autoCapitalize="words"
                     autoComplete="name"
                     textContentType="name"
@@ -92,6 +99,7 @@ export default function RegisterScreen() {
                     onBlur={handleBlur("email")}
                     error={errors.email}
                     touched={touched.email}
+                    icon="mail-outline"
                     autoCapitalize="none"
                     autoComplete="email"
                     keyboardType="email-address"
@@ -105,6 +113,7 @@ export default function RegisterScreen() {
                     onBlur={handleBlur("password")}
                     error={errors.password}
                     touched={touched.password}
+                    icon="lock-closed-outline"
                     autoCapitalize="none"
                     autoComplete="new-password"
                     secureTextEntry
@@ -133,9 +142,10 @@ export default function RegisterScreen() {
               </Link>
             </View>
           </View>
-        </ScrollView>
-      </TouchableWithoutFeedback>
-    </KeyboardAvoidingView>
+          </ScrollView>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -144,44 +154,34 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
     flex: 1,
   },
+  keyboard: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 36,
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: 30,
-    fontWeight: "700",
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  subtitle: {
-    color: theme.colors.textSecondary,
-    fontSize: 16,
-    marginBottom: 28,
-    textAlign: "center",
+    paddingHorizontal: theme.spacing.large,
+    paddingVertical: theme.spacing.xlarge,
   },
   submitError: {
     color: theme.colors.danger,
-    fontSize: 14,
+    fontSize: theme.typography.caption,
     lineHeight: 21,
-    marginBottom: 16,
+    marginBottom: theme.spacing.medium,
   },
   footer: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 24,
+    marginTop: theme.spacing.large,
   },
   footerText: {
     color: theme.colors.textSecondary,
-    fontSize: 15,
+    fontSize: theme.typography.caption,
   },
   link: {
     color: theme.colors.primary,
-    fontSize: 15,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 });

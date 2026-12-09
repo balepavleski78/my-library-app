@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import ListManager from "../../components/ListManager";
 import { theme } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 
 const referenceTypes = [
-  { id: "authors", label: "Authors", singular: "author" },
-  { id: "genres", label: "Genres", singular: "genre" },
-  { id: "languages", label: "Languages", singular: "language" },
+  { id: "authors", label: "Authors", singular: "author", icon: "person-outline" },
+  { id: "genres", label: "Genres", singular: "genre", icon: "pricetag-outline" },
+  { id: "languages", label: "Languages", singular: "language", icon: "language-outline" },
 ];
 
 export default function ManageScreen() {
@@ -15,8 +17,14 @@ export default function ManageScreen() {
   const { user } = useAuth();
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Manage your library</Text>
+    <SafeAreaView edges={["top"]} style={styles.container}>
+      <View style={styles.heading}>
+        <Text style={styles.eyebrow}>MAKE IT YOURS</Text>
+        <Text style={styles.title}>Library details</Text>
+        <Text style={styles.subtitle}>
+          Keep the people and subjects behind your books close at hand.
+        </Text>
+      </View>
 
       <View style={styles.segmentedControl}>
         {referenceTypes.map((referenceType) => {
@@ -33,6 +41,15 @@ export default function ManageScreen() {
                 isSelected && styles.selectedSegment,
               ]}
             >
+              <Ionicons
+                color={
+                  isSelected
+                    ? theme.colors.primary
+                    : theme.colors.textSecondary
+                }
+                name={referenceType.icon}
+                size={17}
+              />
               <Text
                 style={[
                   styles.segmentText,
@@ -52,7 +69,7 @@ export default function ManageScreen() {
         label={activeType.singular}
         userId={user?.$id}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -60,37 +77,54 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: theme.colors.background,
     flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingHorizontal: theme.spacing.medium,
+    paddingTop: theme.spacing.medium,
+  },
+  heading: {
+    marginBottom: theme.spacing.medium,
+  },
+  eyebrow: {
+    color: theme.colors.primary,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    marginBottom: theme.spacing.small,
   },
   title: {
     color: theme.colors.text,
-    fontSize: 26,
-    fontWeight: "700",
-    marginBottom: 20,
+    fontFamily: theme.typography.serif,
+    fontSize: theme.typography.title,
+  },
+  subtitle: {
+    color: theme.colors.textSecondary,
+    fontSize: theme.typography.body,
+    lineHeight: theme.typography.lineHeight,
+    marginTop: theme.spacing.small,
   },
   segmentedControl: {
     backgroundColor: theme.colors.segmentedSurface,
-    borderRadius: 10,
+    borderRadius: theme.radius.medium,
     flexDirection: "row",
-    marginBottom: 20,
-    padding: 4,
+    marginBottom: theme.spacing.medium,
+    padding: theme.spacing.xsmall,
   },
   segment: {
     alignItems: "center",
-    borderRadius: 7,
+    borderRadius: theme.radius.small,
     flex: 1,
     justifyContent: "center",
-    minHeight: 42,
-    paddingHorizontal: 4,
+    minHeight: 58,
+    paddingHorizontal: 3,
   },
   selectedSegment: {
     backgroundColor: theme.colors.surface,
+    ...theme.shadows.card,
   },
   segmentText: {
     color: theme.colors.textSecondary,
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: "600",
+    marginTop: 3,
   },
   selectedSegmentText: {
     color: theme.colors.primary,

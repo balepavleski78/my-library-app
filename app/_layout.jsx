@@ -1,6 +1,8 @@
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import ErrorState from "../components/ErrorState";
 import LoadingView from "../components/LoadingView";
+import { theme } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 
 function RootNavigator() {
@@ -41,6 +43,10 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <AuthProvider>
+      <StatusBar
+        backgroundColor={theme.colors.background}
+        style="dark"
+      />
       <RootNavigator />
     </AuthProvider>
   );

@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   FlatList,
@@ -34,9 +35,15 @@ export default function FormSelect({
       <Text style={styles.label}>{label}</Text>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selectedOption?.label || placeholder}`}
+        accessibilityState={{ disabled: options.length === 0 }}
         disabled={options.length === 0}
         onPress={() => setModalVisible(true)}
-        style={[styles.input, showError && styles.inputError]}
+        style={({ pressed }) => [
+          styles.input,
+          showError && styles.inputError,
+          pressed && styles.pressed,
+        ]}
       >
         <Text
           style={[
@@ -46,6 +53,11 @@ export default function FormSelect({
         >
           {selectedOption ? selectedOption.label : placeholder}
         </Text>
+        <Ionicons
+          color={theme.colors.textMuted}
+          name="chevron-down"
+          size={18}
+        />
       </Pressable>
       {showError && <Text style={styles.error}>{error}</Text>}
 
@@ -57,17 +69,29 @@ export default function FormSelect({
       >
         <View style={styles.overlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Choose {label.toLowerCase()}</Text>
+            <Text style={styles.modalEyebrow}>SELECT {label.toUpperCase()}</Text>
+            <Text style={styles.modalTitle}>Choose an option</Text>
             <FlatList
               data={options}
               keyExtractor={(option) => option.value}
               renderItem={({ item }) => (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{ selected: item.value === value }}
                   onPress={() => chooseOption(item)}
-                  style={styles.option}
+                  style={[
+                    styles.option,
+                    item.value === value && styles.selectedOption,
+                  ]}
                 >
                   <Text style={styles.optionText}>{item.label}</Text>
+                  {item.value === value ? (
+                    <Ionicons
+                      color={theme.colors.primary}
+                      name="checkmark"
+                      size={19}
+                    />
+                  ) : null}
                 </Pressable>
               )}
               ListEmptyComponent={
@@ -94,33 +118,39 @@ const styles = StyleSheet.create({
   },
   label: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
-    marginBottom: 7,
+    marginBottom: theme.spacing.small,
   },
   input: {
+    alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.borderStrong,
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
+    borderRadius: theme.radius.small,
+    borderWidth: theme.borders.width,
+    flexDirection: "row",
+    minHeight: 52,
+    paddingHorizontal: 14,
   },
   inputError: {
     borderColor: theme.colors.danger,
   },
+  pressed: {
+    backgroundColor: theme.colors.surfaceMuted,
+  },
   value: {
     color: theme.colors.text,
+    flex: 1,
     fontSize: 16,
+    paddingVertical: 13,
   },
   placeholder: {
     color: theme.colors.textMuted,
   },
   error: {
     color: theme.colors.danger,
-    fontSize: 13,
-    marginTop: 5,
+    fontSize: theme.typography.caption,
+    marginTop: theme.spacing.xsmall,
   },
   overlay: {
     backgroundColor: theme.colors.overlay,
@@ -130,34 +160,47 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: theme.colors.background,
-    borderRadius: 12,
+    borderRadius: theme.radius.large,
     maxHeight: "80%",
-    padding: 20,
+    padding: theme.spacing.large,
+  },
+  modalEyebrow: {
+    color: theme.colors.primary,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    marginBottom: 5,
   },
   modalTitle: {
     color: theme.colors.text,
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 12,
+    fontFamily: theme.typography.serif,
+    fontSize: theme.typography.heading,
+    marginBottom: theme.spacing.medium,
   },
   option: {
+    alignItems: "center",
     borderBottomColor: theme.colors.border,
-    borderBottomWidth: 1,
-    justifyContent: "center",
-    minHeight: 48,
+    borderBottomWidth: theme.borders.width,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 54,
+    paddingHorizontal: theme.spacing.small,
+  },
+  selectedOption: {
+    backgroundColor: theme.colors.primarySurface,
   },
   optionText: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.body,
   },
   emptyText: {
     color: theme.colors.textSecondary,
-    paddingVertical: 16,
+    paddingVertical: theme.spacing.medium,
   },
   cancelButton: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
+    minHeight: 48,
     marginTop: 8,
   },
   cancelText: {

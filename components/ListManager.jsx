@@ -1,5 +1,6 @@
 import { Formik } from "formik";
 import { useEffect, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   Alert,
@@ -35,6 +36,12 @@ const nameSchema = Yup.object({
 function getErrorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
+
+const typeIcons = {
+  authors: "person-outline",
+  genres: "pricetag-outline",
+  languages: "language-outline",
+};
 
 export default function ListManager({ type, label, userId }) {
   const [items, setItems] = useState([]);
@@ -150,18 +157,31 @@ export default function ListManager({ type, label, userId }) {
 
     return (
       <View style={styles.row}>
-        <Text style={styles.itemName}>{item.name}</Text>
+        <View style={styles.itemIcon}>
+          <Ionicons
+            color={theme.colors.primary}
+            name={typeIcons[type]}
+            size={18}
+          />
+        </View>
+        <Text style={styles.itemName} numberOfLines={2}>{item.name}</Text>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`Rename ${item.name}`}
             disabled={Boolean(deletingRowId)}
             onPress={() => openRenameModal(item)}
             style={styles.actionButton}
           >
-            <Text style={styles.renameText}>Rename</Text>
+            <Ionicons
+              color={theme.colors.primary}
+              name="create-outline"
+              size={19}
+            />
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`Delete ${item.name}`}
             disabled={Boolean(deletingRowId)}
             onPress={() => confirmDelete(item)}
             style={styles.actionButton}
@@ -169,7 +189,11 @@ export default function ListManager({ type, label, userId }) {
             {isDeleting ? (
               <ActivityIndicator size="small" color={theme.colors.danger} />
             ) : (
-              <Text style={styles.deleteText}>Delete</Text>
+              <Ionicons
+                color={theme.colors.danger}
+                name="trash-outline"
+                size={18}
+              />
             )}
           </Pressable>
         </View>
@@ -179,7 +203,11 @@ export default function ListManager({ type, label, userId }) {
 
   return (
     <View style={styles.container}>
-      <AppButton title={`Add ${label}`} onPress={openAddModal} />
+      <AppButton
+        title={`Add ${label}`}
+        onPress={openAddModal}
+        icon="add"
+      />
 
       {isLoading ? (
         <LoadingView message={`Loading ${type}...`} />
@@ -215,6 +243,13 @@ export default function ListManager({ type, label, userId }) {
               accessible={false}
             >
               <View style={styles.modalCard}>
+                <View style={styles.modalIcon}>
+                  <Ionicons
+                    color={theme.colors.primary}
+                    name={typeIcons[type]}
+                    size={21}
+                  />
+                </View>
                 <Text style={styles.modalTitle}>
                   {editingItem ? `Rename ${label}` : `Add ${label}`}
                 </Text>
@@ -252,6 +287,7 @@ export default function ListManager({ type, label, userId }) {
                         onBlur={handleBlur("name")}
                         error={errors.name}
                         touched={touched.name}
+                        icon="text-outline"
                         autoCapitalize="words"
                         returnKeyType="done"
                         placeholder={`Enter ${label} name`}
@@ -264,6 +300,7 @@ export default function ListManager({ type, label, userId }) {
                         onPress={handleSubmit}
                         loading={isSubmitting}
                         disabled={!isValid}
+                        icon={editingItem ? "checkmark" : "add"}
                       />
                       <Pressable
                         accessibilityRole="button"
@@ -289,8 +326,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   list: {
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingTop: theme.spacing.small,
+    paddingBottom: theme.spacing.large,
   },
   emptyList: {
     flexGrow: 1,
@@ -301,20 +338,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: theme.radius.medium,
+    borderWidth: theme.borders.width,
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 10,
-    minHeight: 62,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    marginBottom: theme.spacing.small,
+    minHeight: 72,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    ...theme.shadows.card,
+  },
+  itemIcon: {
+    alignItems: "center",
+    backgroundColor: theme.colors.primarySurface,
+    borderRadius: theme.radius.round,
+    height: 38,
+    justifyContent: "center",
+    marginRight: theme.spacing.small,
+    width: 38,
   },
   itemName: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 16,
-    marginRight: 8,
+    fontFamily: theme.typography.serif,
+    fontSize: theme.typography.subheading,
+    marginRight: theme.spacing.small,
   },
   actions: {
     alignItems: "center",
@@ -323,19 +371,9 @@ const styles = StyleSheet.create({
   actionButton: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 40,
-    minWidth: 54,
-    paddingHorizontal: 6,
-  },
-  renameText: {
-    color: theme.colors.primary,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  deleteText: {
-    color: theme.colors.danger,
-    fontSize: 14,
-    fontWeight: "600",
+    borderRadius: theme.radius.round,
+    height: 42,
+    width: 38,
   },
   modalOverlay: {
     backgroundColor: theme.colors.overlay,
@@ -348,24 +386,33 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     backgroundColor: theme.colors.background,
-    borderRadius: 12,
-    padding: 20,
+    borderRadius: theme.radius.large,
+    padding: theme.spacing.large,
+  },
+  modalIcon: {
+    alignItems: "center",
+    backgroundColor: theme.colors.primarySurface,
+    borderRadius: theme.radius.round,
+    height: 46,
+    justifyContent: "center",
+    marginBottom: theme.spacing.medium,
+    width: 46,
   },
   modalTitle: {
     color: theme.colors.text,
-    fontSize: 21,
-    fontWeight: "700",
-    marginBottom: 20,
+    fontFamily: theme.typography.serif,
+    fontSize: theme.typography.heading,
+    marginBottom: theme.spacing.large,
   },
   cancelButton: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    marginTop: 8,
+    minHeight: 48,
+    marginTop: theme.spacing.small,
   },
   cancelText: {
     color: theme.colors.textSecondary,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
 });
